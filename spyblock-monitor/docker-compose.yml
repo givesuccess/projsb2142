@@ -1,0 +1,36 @@
+services:
+  app_proxy:
+    environment:
+      APP_HOST: spyblock-monitor_server_1
+      APP_PORT: 8080
+      PROXY_AUTH_ADD: "true"
+    networks:
+      - default
+      - spyblock_private
+  server:
+    image: "ghcr.io/givesuccess/projsb2142-monitor@sha256:9d6e880266df926eda36598184f2e16ffd92e7ce95000ac2fe91eaf617168b33"
+    platform: linux/amd64
+    init: true
+    user: "1000:1000"
+    restart: on-failure
+    stop_signal: SIGTERM
+    stop_grace_period: 45s
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    sysctls:
+      net.ipv4.ping_group_range: "1000 1000"
+    environment:
+      DEVICE_DOMAIN_NAME: "${DEVICE_DOMAIN_NAME:-umbrel.local}"
+    volumes:
+      - ${APP_DATA_DIR}/data:/app/data
+    networks:
+      - spyblock_private
+
+networks:
+  spyblock_private:
+    driver: bridge
